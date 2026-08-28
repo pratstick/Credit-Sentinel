@@ -97,22 +97,27 @@ class SentinelMLPipeline:
         np.random.seed(42)
         n_samples = 200
         
-        # Clean applicants (majority)
+        # Clean applicants (majority): isolated devices/mobiles/accounts
         X_clean = np.zeros((160, len(FEATURE_NAMES)), dtype=np.float32)
-        X_clean[:, 0] = np.random.uniform(0.01, 0.04, 160)  # low degree centrality
+        X_clean[:, 0] = np.random.uniform(0.01, 0.05, 160)  # standard degree centrality
         X_clean[:, 1] = np.random.randint(4, 7, 160)        # standard degree
-        X_clean[:, 2] = np.random.randint(5, 8, 160)        # small component
+        X_clean[:, 2] = np.random.randint(5, 50, 160)       # shared dealership/pincode components
+        X_clean[:, 3] = 0.0                                 # zero shared devices
+        X_clean[:, 4] = 0.0                                 # zero shared mobiles
+        X_clean[:, 5] = 0.0                                 # zero shared accounts
+        X_clean[:, 6] = 0.0                                 # low dealer risk
+        X_clean[:, 10] = np.random.uniform(0.0, 0.15, 160)  # low network risk index
         X_clean[:, 11] = np.random.uniform(0.1, 0.35, 160)  # healthy DTI
         y_clean = np.zeros(160, dtype=np.int32)
 
-        # Fraud ring applicants (minority)
+        # Fraud ring applicants (minority): high collisions on device, mobile, account, network risk
         X_fraud = np.zeros((40, len(FEATURE_NAMES)), dtype=np.float32)
-        X_fraud[:, 0] = np.random.uniform(0.05, 0.15, 40)
-        X_fraud[:, 1] = np.random.randint(8, 20, 40)
-        X_fraud[:, 2] = np.random.randint(15, 35, 40)       # large syndicate
+        X_fraud[:, 0] = np.random.uniform(0.02, 0.15, 40)
+        X_fraud[:, 1] = np.random.randint(6, 20, 40)
+        X_fraud[:, 2] = np.random.randint(15, 60, 40)       # large syndicate
         X_fraud[:, 3] = np.random.randint(2, 6, 40)         # shared devices
-        X_fraud[:, 4] = np.random.randint(1, 4, 40)         # shared mobiles
-        X_fraud[:, 5] = np.random.randint(1, 4, 40)         # shared bank accounts
+        X_fraud[:, 4] = np.random.randint(0, 4, 40)         # shared mobiles
+        X_fraud[:, 5] = np.random.randint(0, 4, 40)         # shared bank accounts
         X_fraud[:, 6] = np.random.choice([0.0, 1.0], 40, p=[0.3, 0.7])  # high risk dealer
         X_fraud[:, 10] = np.random.uniform(0.5, 0.95, 40)   # high network risk index
         X_fraud[:, 11] = np.random.uniform(0.15, 0.45, 40)
@@ -159,12 +164,10 @@ class SentinelMLPipeline:
 
         # Isolation anomaly score (decision_function returns negative for anomalies)
         raw_anomaly = float(self.anomaly_detector.decision_function(vec)[0])
-        # Map decision function roughly to [0.0, 1.0] where 1.0 is highly anomalous
         anomaly_score = round(float(np.clip(0.5 - raw_anomaly, 0.0, 1.0)), 4)
         is_anomaly = bool(self.anomaly_detector.predict(vec)[0] == -1)
 
         # Calibrated ML risk score 0 to 100
-        # Hybrid combination of supervised probability and network topology
         combined_risk = (prob * 0.70) + (gf.network_risk_index * 0.20) + (anomaly_score * 0.10)
         calibrated_score = int(np.clip(round(combined_risk * 100), 0, 100))
 
