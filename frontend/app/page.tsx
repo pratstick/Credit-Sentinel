@@ -83,6 +83,7 @@ export default function App() {
     loadApplications();
     loadAlerts();
     loadFraudRings();
+    loadGraph("application", "APP-DEMO-001");
   }, []);
 
   async function loadDashboard() {
@@ -148,7 +149,8 @@ export default function App() {
         const data = await res.json();
         setGraphData(data);
         if (data.nodes && data.nodes.length > 0) {
-          setSelectedNode(data.nodes[0]);
+          const rootNode = data.nodes.find((n: any) => n.id === id) || data.nodes[0];
+          setSelectedNode(rootNode);
         }
       }
     } catch (e) {
@@ -257,20 +259,20 @@ export default function App() {
           <div className="kpi-grid">
             <div className="kpi-card">
               <span className="kpi-title">Total Applications</span>
-              <span className="kpi-value">{summary?.totalApplications || 226}</span>
+              <span className="kpi-value">{summary?.totalApplications || 2018}</span>
               <span className="kpi-desc">Underwriting portfolio records</span>
             </div>
             <div className="kpi-card">
               <span className="kpi-title">Portfolio Exposure At Risk</span>
               <span className="kpi-value" style={{ color: "#f87171" }}>
-                {formatCurrency(summary?.totalExposureAtRisk || 11234000)}
+                {formatCurrency(summary?.totalExposureAtRisk || 33112000)}
               </span>
-              <span className="kpi-desc">Across 7 ground-truth risk clusters</span>
+              <span className="kpi-desc">Across 19 ground-truth risk clusters</span>
             </div>
             <div className="kpi-card">
               <span className="kpi-title">Identified Risk Clusters</span>
               <span className="kpi-value" style={{ color: "#fbbf24" }}>
-                {summary?.activeFraudRings || 7}
+                {summary?.activeFraudRings || 19}
               </span>
               <span className="kpi-desc">Topological syndicates tracked</span>
             </div>
@@ -540,10 +542,16 @@ export default function App() {
                   Traversing Canonical Knowledge Graph...
                 </div>
               ) : (
-                <svg width="100%" height="100%" style={{ background: "#080e18" }}>
+                <svg
+                  width="100%"
+                  height="100%"
+                  viewBox="0 0 800 600"
+                  preserveAspectRatio="xMidYMid meet"
+                  style={{ background: "#080e18", display: "block" }}
+                >
                   <defs>
                     <marker id="arrow" viewBox="0 -5 10 10" refX="22" refY="0" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M0,-5L10,0L0,5" fill="#334155" />
+                      <path d="M0,-5L10,0L0,5" fill="#475569" />
                     </marker>
                   </defs>
 
@@ -551,19 +559,29 @@ export default function App() {
                   {graphData?.nodes &&
                     graphData?.edges?.map((edge, idx) => {
                       const total = graphData.nodes.length;
-                      const sIdx = graphData.nodes.findIndex((n) => n.id === edge.source) >= 0 ? graphData.nodes.findIndex((n) => n.id === edge.source) : 0;
-                      const tIdx = graphData.nodes.findIndex((n) => n.id === edge.target) >= 0 ? graphData.nodes.findIndex((n) => n.id === edge.target) : (idx % total);
+                      const rootId = graphData.rootId;
+                      const sIdx = graphData.nodes.findIndex((n) => n.id === edge.source);
+                      const tIdx = graphData.nodes.findIndex((n) => n.id === edge.target);
 
-                      const cx = 380;
-                      const cy = 260;
-                      const r1 = 180;
+                      if (sIdx < 0 || tIdx < 0) return null;
+
+                      const cx = 400;
+                      const cy = 300;
+                      const r1 = 210;
+
+                      const sNode = graphData.nodes[sIdx];
+                      const tNode = graphData.nodes[tIdx];
+
+                      const isRootS = sNode.id === rootId;
+                      const isRootT = tNode.id === rootId;
+
                       const angle1 = (sIdx / total) * 2 * Math.PI;
                       const angle2 = (tIdx / total) * 2 * Math.PI;
 
-                      const x1 = sIdx === 0 ? cx : cx + r1 * Math.cos(angle1);
-                      const y1 = sIdx === 0 ? cy : cy + r1 * Math.sin(angle1);
-                      const x2 = tIdx === 0 ? cx : cx + r1 * Math.cos(angle2);
-                      const y2 = tIdx === 0 ? cy : cy + r1 * Math.sin(angle2);
+                      const x1 = isRootS ? cx : cx + r1 * Math.cos(angle1);
+                      const y1 = isRootS ? cy : cy + r1 * Math.sin(angle1);
+                      const x2 = isRootT ? cx : cx + r1 * Math.cos(angle2);
+                      const y2 = isRootT ? cy : cy + r1 * Math.sin(angle2);
 
                       return (
                         <line
@@ -572,8 +590,9 @@ export default function App() {
                           y1={y1}
                           x2={x2}
                           y2={y2}
-                          stroke="#24344d"
-                          strokeWidth="1.5"
+                          stroke="#334155"
+                          strokeWidth="1.8"
+                          strokeDasharray={edge.type === "GUARANTOR_FOR" ? "4 4" : "none"}
                           markerEnd="url(#arrow)"
                         />
                       );
@@ -582,14 +601,17 @@ export default function App() {
                   {/* Render Nodes */}
                   {graphData?.nodes?.map((node, idx) => {
                     const total = graphData.nodes.length;
-                    const cx = 380;
-                    const cy = 260;
-                    const r = 180;
-                    const angle = (idx / total) * 2 * Math.PI;
-                    const x = idx === 0 ? cx : cx + r * Math.cos(angle);
-                    const y = idx === 0 ? cy : cy + r * Math.sin(angle);
+                    const rootId = graphData.rootId;
+                    const isRoot = node.id === rootId;
 
-                    // Colors by type
+                    const cx = 400;
+                    const cy = 300;
+                    const r = 210;
+                    const angle = (idx / total) * 2 * Math.PI;
+                    const x = isRoot ? cx : cx + r * Math.cos(angle);
+                    const y = isRoot ? cy : cy + r * Math.sin(angle);
+
+                    // Colors by canonical entity type
                     let fill = "#38bdf8";
                     if (node.type === "Customer") fill = "#06b6d4";
                     else if (node.type === "Device") fill = "#f59e0b";
@@ -609,20 +631,20 @@ export default function App() {
                         <circle
                           cx={x}
                           cy={y}
-                          r={idx === 0 ? 22 : 16}
+                          r={isRoot ? 24 : 16}
                           fill={fill}
-                          stroke={isSelected ? "#ffffff" : "#0f172a"}
-                          strokeWidth={isSelected ? "3" : "1.5"}
+                          stroke={isSelected ? "#ffffff" : isRoot ? "#38bdf8" : "#0f172a"}
+                          strokeWidth={isSelected ? "3.5" : isRoot ? "2.5" : "1.5"}
                         />
                         <text
                           x={x}
-                          y={y + 28}
+                          y={y + 26}
                           textAnchor="middle"
-                          fill="#cbd5e1"
-                          fontSize="10px"
-                          fontWeight={idx === 0 ? "bold" : "normal"}
+                          fill="#f8fafc"
+                          fontSize={isRoot ? "11px" : "10px"}
+                          fontWeight={isRoot || isSelected ? "bold" : "normal"}
                         >
-                          {node.type}: {node.id.length > 12 ? node.id.substring(0, 10) + "…" : node.id}
+                          {node.type}: {node.id.length > 12 ? node.id.substring(0, 11) + "…" : node.id}
                         </text>
                       </g>
                     );

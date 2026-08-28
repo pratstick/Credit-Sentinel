@@ -59,6 +59,7 @@ public class GraphNeighborhoodController {
         );
 
         Map<String, GraphDto.GraphNodeDto> nodeMap = new HashMap<>();
+        Map<String, String> elementIdToEntityId = new HashMap<>();
         Map<String, GraphDto.GraphEdgeDto> edgeMap = new HashMap<>();
 
         try {
@@ -75,6 +76,7 @@ public class GraphNeighborhoodController {
                                 if (o instanceof Node node) {
                                     GraphDto.GraphNodeDto dto = toNodeDto(node);
                                     nodeMap.put(dto.id(), dto);
+                                    elementIdToEntityId.put(node.elementId(), dto.id());
                                 }
                             }
                         }
@@ -82,7 +84,7 @@ public class GraphNeighborhoodController {
                         if (rawRels instanceof List<?> list) {
                             for (Object o : list) {
                                 if (o instanceof Relationship rel) {
-                                    GraphDto.GraphEdgeDto dto = toEdgeDto(rel);
+                                    GraphDto.GraphEdgeDto dto = toEdgeDto(rel, elementIdToEntityId);
                                     if (dto != null) {
                                         edgeMap.put(dto.id(), dto);
                                     }
@@ -138,11 +140,11 @@ public class GraphNeighborhoodController {
         return new GraphDto.GraphNodeDto(entityId, name, primaryLabel, name, riskTier, props);
     }
 
-    private GraphDto.GraphEdgeDto toEdgeDto(Relationship rel) {
+    private GraphDto.GraphEdgeDto toEdgeDto(Relationship rel, Map<String, String> elementIdMap) {
         String edgeId = String.valueOf(rel.elementId());
         String type = rel.type();
-        String startId = String.valueOf(rel.startNodeElementId());
-        String endId = String.valueOf(rel.endNodeElementId());
+        String startId = elementIdMap.getOrDefault(rel.startNodeElementId(), rel.startNodeElementId());
+        String endId = elementIdMap.getOrDefault(rel.endNodeElementId(), rel.endNodeElementId());
 
         return new GraphDto.GraphEdgeDto(edgeId, startId, endId, type, type);
     }
