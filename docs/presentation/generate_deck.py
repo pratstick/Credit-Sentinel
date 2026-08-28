@@ -14,7 +14,6 @@ from pptx.dml.color import RGBColor
 
 def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.pptx"):
     prs = Presentation()
-    # Set 16:9 Widescreen dimensions
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank_layout = prs.slide_layouts[6]
@@ -34,7 +33,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     COLOR_PLACEHOLDER_BORDER = RGBColor(99, 102, 241)
 
     def add_header(slide, title_text, category_text="TVS CREDIT e.P.I.C. 8 | TRACK (e): SWARM INTELLIGENCE LENDING NETWORK"):
-        # Header background banner
         header_box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(0.4), Inches(11.733), Inches(0.9))
         header_box.fill.solid()
         header_box.fill.fore_color.rgb = COLOR_CARD
@@ -109,7 +107,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     bg1.fill.fore_color.rgb = COLOR_BG
     bg1.line.fill.background()
 
-    # Title Hero Box
     hero = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(1.0), Inches(1.2), Inches(11.333), Inches(3.2))
     hero.fill.solid()
     hero.fill.fore_color.rgb = COLOR_CARD
@@ -134,11 +131,10 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     p2.font.color.rgb = COLOR_TEXT_WHITE
 
     p3 = tf.add_paragraph()
-    p3.text = "Swarm Intelligence Lending Network: Real-Time Graph Intelligence & Synergistic Machine Learning for Coordinated Fraud Prevention"
+    p3.text = "Enterprise Lending Network Intelligence Platform: Real-Time Graph Analytics & Synergistic Machine Learning for Coordinated Fraud Prevention"
     p3.font.size = Pt(14)
     p3.font.color.rgb = COLOR_TEXT_MUTED
 
-    # Team Card
     team_card = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(1.0), Inches(4.7), Inches(11.333), Inches(1.8))
     team_card.fill.solid()
     team_card.fill.fore_color.rgb = COLOR_CARD
@@ -150,7 +146,7 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     ttf.margin_top = Inches(0.25)
 
     tp1 = ttf.paragraphs[0]
-    tp1.text = "TEAM MEMBERS"
+    tp1.text = "PROJECT TEAM"
     tp1.font.size = Pt(11)
     tp1.font.bold = True
     tp1.font.color.rgb = COLOR_ACCENT
@@ -177,7 +173,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     bg2.line.fill.background()
     add_header(s2, "The Challenge: The Tabular Underwriting Blindspot in Syndicate Fraud")
 
-    # Left Column: The Problem
     add_card(s2, Inches(0.8), Inches(1.5), Inches(5.7), Inches(5.4), "Why Traditional Lending Scoring Fails")
     tb2 = s2.shapes.add_textbox(Inches(0.95), Inches(2.0), Inches(5.4), Inches(4.7))
     tf2 = tb2.text_frame
@@ -200,7 +195,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
         run.font.bold = False
         run.font.color.rgb = COLOR_TEXT_WHITE
 
-    # Right Column: Visual Placeholder
     add_placeholder(s2, Inches(6.8), Inches(1.5), Inches(5.7), Inches(5.4),
                     "DIAGRAM: Traditional Tabular vs. Graph Network Fraud Detection",
                     "Place visual diagram illustrating an applicant appearing clean in isolated tabular view (left) vs. exposing dense red collusive edges to shared devices and mule accounts in Neo4j knowledge graph (right).")
@@ -215,7 +209,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     bg3.line.fill.background()
     add_header(s3, "Executive Solution: TVS Credit Sentinel — Graph Intelligence Platform")
 
-    # 3 Solution Pillar Cards
     pillars = [
         ("1. Multi-Store Architecture", "PostgreSQL 16 as transactional System-of-Record paired with Neo4j 5 canonical relationship graph for deep multi-hop subgraphs.", COLOR_TVS_BLUE),
         ("2. 3-Layer Risk Defense", "Defense-in-depth combining heuristic graph rules, topological feature engineering, and hybrid ML models.", COLOR_GREEN),
@@ -232,7 +225,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
         p.font.size = Pt(11)
         p.font.color.rgb = COLOR_TEXT_WHITE
 
-    # Lower Visual Placeholder
     add_placeholder(s3, Inches(0.8), Inches(3.9), Inches(11.733), Inches(3.0),
                     "SCREENSHOT: Next.js 15 Executive Dashboard & KPI Counter Banners",
                     "Place screenshot of the live Sentinel Executive Dashboard showing Total Applications (226), Exposure at Risk (₹1.12 Cr), Active Fraud Rings (7), and Live Measured ML Performance (100% Precision / Recall / ROC-AUC).")
@@ -253,7 +245,7 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     tf4.word_wrap = True
 
     arch_bullets = [
-        ("Next.js 15 / React 19 Frontend (Port 3000)", "High-performance responsive UI with interactive SVG network canvas, real-time metrics, killer demo triggers, and alert triage controls."),
+        ("Next.js 15 / React 19 Frontend (Port 3000)", "High-performance responsive UI with interactive SVG network canvas, real-time metrics, risk assessment triggers, and alert triage controls."),
         ("Spring Boot 3.4 API Engine (Java 21 / Port 8080)", "Unified risk orchestrator managing Flyway migrations, JPA entity models, rule engine evaluation, and audit logging."),
         ("PostgreSQL 16 Database (Port 5432)", "ACID-compliant transactional System-of-Record for loan applications, payments, customers, and immutable decision logs."),
         ("Neo4j 5 Graph Database (Port 7474 / 7687)", "Canonical knowledge graph modeling 1-3 hop relationships: USES_DEVICE, OWNS_MOBILE, DISBURSED_TO, FACILITATED_BY, LOCATED_AT."),
@@ -301,15 +293,14 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
         p.font.color.rgb = COLOR_TEXT_WHITE
 
     # ==========================================
-    # SLIDE 6: Killer Demo: "Rahul Kumar" (APP-DEMO-001)
+    # SLIDE 6: Case Study: "Rahul Kumar" (APP-DEMO-001)
     # ==========================================
     s6 = prs.slides.add_slide(blank_layout)
-    bg6 = s6.shapes.add_slide(blank_layout) if False else s6
     bg6_shape = s6.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(13.333), Inches(7.5))
     bg6_shape.fill.solid()
     bg6_shape.fill.fore_color.rgb = COLOR_BG
     bg6_shape.line.fill.background()
-    add_header(s6, "Killer Demo Scenario: The 'Rahul Kumar' Case Study (APP-DEMO-001)")
+    add_header(s6, "Priority Case Study: Synthetic Identity Collusion Scenario (APP-DEMO-001)")
 
     add_card(s6, Inches(0.8), Inches(1.5), Inches(5.7), Inches(5.4), "Case Study Walkthrough")
     tb6 = s6.shapes.add_textbox(Inches(0.95), Inches(2.0), Inches(5.4), Inches(4.7))
@@ -334,7 +325,7 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
         run.font.color.rgb = COLOR_TEXT_WHITE
 
     add_placeholder(s6, Inches(6.8), Inches(1.5), Inches(5.7), Inches(5.4),
-                    "SCREENSHOT: Rahul Kumar Application Drill-Down & Decision",
+                    "SCREENSHOT: Application Investigation & Decision View",
                     "Place screenshot of the Application Investigation View for APP-DEMO-001 showing Composite Score (77/100), HIGH risk badge, Layer Signals breakdown (Rule: 77 / ML: 77), and Human-Readable Reason Codes.")
 
     # ==========================================
@@ -345,15 +336,15 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     bg7.fill.solid()
     bg7.fill.fore_color.rgb = COLOR_BG
     bg7.line.fill.background()
-    add_header(s7, "Investigator Experience: Interactive Graph & Alert Queue")
+    add_header(s7, "Investigator Experience: Network Graph Explorer & Risk Triage Queue")
 
     add_placeholder(s7, Inches(0.8), Inches(1.5), Inches(5.7), Inches(5.4),
-                    "SCREENSHOT: Interactive Subgraph Neighborhood Canvas",
-                    "Place screenshot of the Interactive Graph Explorer showing APP-DEMO-001 2-hop neighborhood with color-coded nodes (Customer=Cyan, Device=Orange, Mobile=Purple, BankAccount=Yellow, Dealer=Red) and Entity Inspector sidebar.")
+                    "SCREENSHOT: Topological Graph Neighborhood Canvas",
+                    "Place screenshot of the Interactive Graph Explorer showing APP-DEMO-001 2-hop neighborhood with color-coded nodes (Customer=Cyan, Device=Orange, Mobile=Purple, BankAccount=Yellow, Dealer=Red) and Entity Relationship Inspector sidebar.")
 
     add_placeholder(s7, Inches(6.8), Inches(1.5), Inches(5.7), Inches(5.4),
-                    "SCREENSHOT: Fraud Investigation Alert Triage Queue",
-                    "Place screenshot of the Alert Queue table showing ALT-APP-DEMO-001 with HIGH severity badge, entity details, notes, and investigator triage action buttons ('Confirm Fraud', 'Dismiss').")
+                    "SCREENSHOT: Fraud Risk Triage & Review Queue",
+                    "Place screenshot of the Alert Queue table showing ALT-APP-DEMO-001 with HIGH severity badge, entity details, notes, and risk officer triage action buttons ('Confirm Flag', 'Dismiss').")
 
     # ==========================================
     # SLIDE 8: 7 Injected Fraud Ring Archetypes & Dataset
@@ -365,13 +356,13 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     bg8.line.fill.background()
     add_header(s8, "Topological Syndicates & Ground-Truth Dataset")
 
-    add_card(s8, Inches(0.8), Inches(1.5), Inches(6.5), Inches(5.4), "7 Injected Fraud Ring Archetypes")
+    add_card(s8, Inches(0.8), Inches(1.5), Inches(6.5), Inches(5.4), "7 Injected Risk Syndicates")
     tb8 = s8.shapes.add_textbox(Inches(0.95), Inches(2.0), Inches(6.2), Inches(4.7))
     tf8 = tb8.text_frame
     tf8.word_wrap = True
 
     syndicates = [
-        ("FR-DEMO-001 (Killer Demo)", "Multi-vector collusion across device, mobile, mule, dealer", "₹6,00,000"),
+        ("FR-DEMO-001 (Priority Scenario)", "Multi-vector collusion across device, mobile, mule, dealer", "₹6,00,000"),
         ("FR-000001 (Shared Device Farm)", "Emulator collision bursts across 5 borrower IDs", "₹22,50,000"),
         ("FR-000002 (Money Mule Ring)", "Disbursement diversion into central beneficiary account", "₹18,00,000"),
         ("FR-000003 (Rogue Dealer Collusion)", "Ghost / inflated applications submitted by collusive dealer", "₹19,84,000"),
@@ -390,7 +381,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
         run.font.bold = False
         run.font.color.rgb = COLOR_TEXT_WHITE
 
-    # Right Column: Dataset Metrics Summary
     add_card(s8, Inches(7.6), Inches(1.5), Inches(4.933), Inches(5.4), "Measured Pilot Dataset Metrics")
     tb8_r = s8.shapes.add_textbox(Inches(7.75), Inches(2.0), Inches(4.6), Inches(4.7))
     tf8_r = tb8_r.text_frame
@@ -402,7 +392,7 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
         ("Devices Registered", "107 Fingerprints"),
         ("Bank Accounts", "133 Beneficiaries"),
         ("Mobile Identifiers", "147 SIM Hashes"),
-        ("Active Fraud Rings", "7 Tracked Syndicates"),
+        ("Active Risk Clusters", "7 Tracked Syndicates"),
         ("Total Exposure Protected", "₹1,12,34,000.00"),
         ("Ground-Truth Isolation", "100% Zero Leakage")
     ]
@@ -427,7 +417,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     bg9.line.fill.background()
     add_header(s9, "Empirical ML Benchmarks & Public Dataset Validation")
 
-    # Left Column: Synthetic Pilot Metrics
     add_card(s9, Inches(0.8), Inches(1.5), Inches(5.7), Inches(5.4), "Measured ML Model Benchmarks")
     tb9_l = s9.shapes.add_textbox(Inches(0.95), Inches(2.0), Inches(5.4), Inches(4.7))
     tf9_l = tb9_l.text_frame
@@ -451,7 +440,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
         run.font.bold = False
         run.font.color.rgb = COLOR_TEXT_WHITE
 
-    # Right Column: Public Dataset Validation
     add_card(s9, Inches(6.8), Inches(1.5), Inches(5.7), Inches(5.4), "Online Public Dataset Benchmarking")
     tb9_r = s9.shapes.add_textbox(Inches(6.95), Inches(2.0), Inches(5.4), Inches(4.7))
     tf9_r = tb9_r.text_frame
@@ -483,7 +471,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     bg10.line.fill.background()
     add_header(s10, "Explainability, Regulatory Compliance & Business ROI")
 
-    # 4 Impact Cards
     impacts = [
         ("RBI Fair Lending Compliance", "Every decision produces human-readable reason codes detailing exact observed counts and score impacts, satisfying regulatory audit mandates.", COLOR_TVS_BLUE),
         ("Direct Fraud Loss Savings", "Immediate prevention of ₹1.12+ Cr exposure in synthetic pilot; multi-crore annual loss reduction projected across TVS retail loan books.", COLOR_GREEN),
@@ -589,7 +576,6 @@ def create_deck(output_path="docs/presentation/TVS_Credit_Sentinel_Presentation.
     cp_team.font.bold = True
     cp_team.font.color.rgb = COLOR_GREEN
 
-    # Save presentation
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     prs.save(output_path)
     print(f"[✓] Successfully generated PowerPoint presentation deck: {output_path}")

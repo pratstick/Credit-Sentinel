@@ -1,4 +1,4 @@
-# TVS Credit Sentinel — Case Study Presentation Deck
+# TVS Credit Sentinel — Enterprise Case Study Presentation Deck
 
 > **Challenge:** TVS Credit e.P.I.C. 8 — IT Case Study Challenge  
 > **Track:** Track (e) — Swarm Intelligence Lending Network  
@@ -13,12 +13,12 @@
 
 ### Slide Title
 **TVS CREDIT SENTINEL: Swarm Intelligence Lending Network**  
-*Real-Time Graph Intelligence & Synergistic Machine Learning for Coordinated Lending Fraud Prevention*
+*Enterprise Lending Network Intelligence Platform: Real-Time Graph Analytics & Synergistic Machine Learning for Coordinated Fraud Prevention*
 
 ### Header Category
 `TVS CREDIT e.P.I.C. 8 | IT CASE STUDY CHALLENGE (TRACK e)`
 
-### Presenter Info & Team Members
+### Project Team
 - **Pratyush Kumar (Team Lead)** — Punjab Engineering College (PEC, Chandigarh)
 - **Akshara Goyal** — Punjab Engineering College (PEC, Chandigarh)
 
@@ -33,7 +33,7 @@
 - **Siloed Evaluation**: Traditional credit decisioning evaluates loan applicants in complete isolation—inspecting only applicant-level salary slips, debt-to-income (DTI), and historical bureau scores.
 - **The "Identity Dispersion" Attack**: Coordinated fraud syndicates deliberately bypass tabular models by creating synthetic identities with pristine credit scores and modest loan amounts.
 - **Shared Shadow Infrastructure**: While applicants appear distinct on paper, they secretly share emulator device farms, recycled burner SIMs, mule bank accounts, and collusive dealer distribution channels.
-- **The Blindspot**: An application can receive a "Grade A / Instant Approval" individually, while being 2 hops away from an active multi-crore fraud ring.
+- **The Fatal Blindspot**: An application can receive a "Grade A / Instant Approval" individually, while being 2 hops away from an active multi-crore fraud ring.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
@@ -58,8 +58,8 @@
 │    [SCREENSHOT PLACEHOLDER: Next.js 15 Dashboard & KPI Counter Banners]   │
 │                                                                           │
 │  • Total Applications: 226                                                │
-│  • Exposure at Risk: ₹1,12,34,000.00                                      │
-│  • Active Fraud Rings: 7 Syndicates                                       │
+│  • Portfolio Exposure at Risk: ₹1,12,34,000.00                            │
+│  • Active Risk Clusters: 7 Syndicates                                     │
 │  • ML Model Performance: 100% Precision, 100% Recall, 1.000 ROC-AUC       │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
@@ -69,7 +69,7 @@
 ## Slide 4: Multi-Store Modular Monolith Architecture
 
 ### Architectural Components
-- **Next.js 15 / React 19 Dashboard (Port 3000)**: Responsive executive dashboard, SVG network explorer, killer demo workflow, and alert queue.
+- **Next.js 15 / React 19 Dashboard (Port 3000)**: Responsive executive dashboard, SVG network explorer, risk assessment triggers, and alert queue.
 - **Spring Boot 3.4 API Engine (Java 21 / Port 8080)**: Modular monolith orchestrator managing Flyway migrations, JPA entity models, rule scoring, and audit logs.
 - **PostgreSQL 16 (Port 5432)**: ACID-compliant system of record for applications, loans, payments, and immutable risk decisions.
 - **Neo4j 5 Graph (Port 7474 / 7687)**: Canonical graph managing 1–3 hop relationships: `USES_DEVICE`, `OWNS_MOBILE`, `DISBURSED_TO`, `FACILITATED_BY`, `LOCATED_AT`.
@@ -96,8 +96,8 @@
          v                          v                          v
 ┌─────────────────┐        ┌─────────────────┐        ┌─────────────────┐
 │ Layer 1: Rules  │        │ Layer 2: Graph  │        │ Layer 3: ML     │
-│ • Shared Device │        │ • Centrality    │        │ • HistGradBoost │
-│ • Shared Mobile │        │ • Component Size│        │ • IsoForest     │
+│ • SHARED_DEVICE │        │ • Centrality    │        │ • HistGradBoost │
+│ • SHARED_MOBILE │        │ • Component Size│        │ • IsoForest     │
 │ • Mule Account  │        │ • Ego Density   │        │ • Anomaly Score │
 │ • Rogue Dealer  │        │ • Risk Index    │        │ • Calibrated P  │
 └────────┬────────┘        └────────┬────────┘        └────────┬────────┘
@@ -114,7 +114,7 @@
 
 ---
 
-## Slide 6: Killer Demo Case Study: "Rahul Kumar" (`APP-DEMO-001`)
+## Slide 6: Priority Case Study: Synthetic Identity Collusion Scenario (`APP-DEMO-001`)
 
 ### Scenario Walkthrough
 - **Applicant Persona**: Rahul Kumar (Two-Wheeler Loan, ₹1,20,000, 24 months).
@@ -128,7 +128,7 @@
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
-│     [SCREENSHOT PLACEHOLDER: Rahul Kumar Investigation Drill-Down]        │
+│     [SCREENSHOT PLACEHOLDER: Application Investigation & Decision View]   │
 │                                                                           │
 │  UI showing composite risk score (77), reason codes, and layer breakdown  │
 └───────────────────────────────────────────────────────────────────────────┘
@@ -136,11 +136,11 @@
 
 ---
 
-## Slide 7: Interactive Subgraph Explorer & Alert Queue
+## Slide 7: Investigator Experience: Network Graph Explorer & Risk Triage Queue
 
 ### Investigator Experience
 - **Interactive Graph Canvas**: Color-coded entity nodes (`Customer`=Cyan, `Device`=Orange, `Mobile`=Purple, `BankAccount`=Yellow, `Dealer`=Red), directed relationship arrows, and clickable entity inspection.
-- **Alert Triage Queue**: Automated priority alert spawning (`ALT-APP-DEMO-001`), triage actions (`Confirm Fraud`, `Dismiss`), and audit logging.
+- **Alert Triage Queue**: Automated priority alert spawning (`ALT-APP-DEMO-001`), triage actions (`Confirm Flag`, `Dismiss`), and audit logging.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
@@ -154,7 +154,7 @@
 
 | Ring ID | Archetype Name | Mechanism & Topology | Exposure Protected |
 |---|---|---|---|
-| `FR-DEMO-001` | **Killer Demo Ring** | Multi-vector device, mobile, mule, and dealer collusion | ₹6,00,000.00 |
+| `FR-DEMO-001` | **Priority Benchmark Scenario** | Multi-vector device, mobile, mule, and dealer collusion | ₹6,00,000.00 |
 | `FR-000001` | **Shared Device Farm** | Emulator collision bursts across 5 borrowers | ₹22,50,000.00 |
 | `FR-000002` | **Money Mule Ring** | Disbursement diversion into single beneficiary account | ₹18,00,000.00 |
 | `FR-000003` | **Rogue Dealer Collusion** | High concentration of inflated/ghost applications | ₹19,84,000.00 |
