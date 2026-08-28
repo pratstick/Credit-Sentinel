@@ -2,7 +2,7 @@
 
 An online, synthetic-data prototype for the TVS Credit e.P.I.C. 8 **Swarm Intelligence Lending Network** challenge. Sentinel investigates whether an application is connected to a suspicious ecosystem, not only whether an individual applicant appears risky.
 
-> Status: Phase 3 graph ingestion complete. No production data, model accuracy, latency, financial-savings, or scale claims are made.
+> Status: Phase 4 configurable rule engine complete. No production data, model accuracy, latency, financial-savings, or scale claims are made.
 
 ## What is available now
 
@@ -11,6 +11,7 @@ An online, synthetic-data prototype for the TVS Credit e.P.I.C. 8 **Swarm Intell
 - ML health endpoint: `GET /health` on port 8000.
 - A small responsive dashboard landing page at port 3000.
 - Deterministic Phase 2 generator and Phase 3 Neo4j graph projection, including multi-hop verification.
+- Graph-backed configurable rule evaluation: `POST /api/v1/applications/{applicationId}/rule-evaluation`.
 
 ## Prerequisites
 
@@ -34,6 +35,12 @@ bash scripts/verify-foundation.sh
 ```
 
 When Docker is available, additionally run `docker compose config` and `docker compose up --build`.
+
+To verify the full implemented pipeline through Phase 4:
+
+```bash
+bash scripts/verify-phase-4.sh
+```
 
 ## Delivery plan
 

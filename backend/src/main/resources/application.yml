@@ -31,3 +31,13 @@ management:
 sentinel:
   ml:
     base-url: ${SENTINEL_ML_BASE_URL:http://localhost:8000}
+  rules:
+    shared-device: { threshold: 3, score: 26 }
+    shared-mobile: { threshold: 3, score: 18 }
+    shared-bank-account: { threshold: 3, score: 18 }
+    application-velocity: { threshold: 3, score: 6, window-hours: 24 }
+    serial-guarantor: { threshold: 3, score: 10 }
+    dealer:
+      score: 15
+      high-risk-tiers: [HIGH, BLOCKED]
+    decision: { review-threshold: 30, decline-threshold: 80 }

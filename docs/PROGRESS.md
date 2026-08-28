@@ -7,8 +7,9 @@ Last updated: 2026-08-28
 **Phase 1 — Foundations: COMPLETE (All Docker Compose containers running & healthy)**
 **Phase 2 — Schema, Migrations & Deterministic Generator: COMPLETE & VERIFIED**
 **Phase 3 — Neo4j Canonical Graph Ingestion: COMPLETE & VERIFIED**
+**Phase 4 — Configurable Rule Engine: COMPLETE & VERIFIED**
 
-The transactional schema is deployed via Flyway migrations with Spring Data JPA entities, and a deterministic synthetic data generator is implemented with 6 distinct lending fraud patterns and the "Killer Demo" scenario with strict ground-truth isolation.
+The transactional schema is deployed via Flyway migrations with Spring Data JPA entities, deterministic synthetic data generator with 6 fraud patterns + Killer Demo, Neo4j canonical graph projections, and configurable rule engine evaluating graph-backed signals.
 
 ---
 
@@ -44,6 +45,18 @@ The transactional schema is deployed via Flyway migrations with Spring Data JPA 
   - Test suite (`data-generator/tests/test_generator.py`): 7 unit tests passing covering determinism, pattern topologies, referential integrity, and ground-truth isolation.
   - Master Phase 2 verification script (`scripts/verify-phase-2.sh`).
 
+### Phase 3: Neo4j Canonical Graph Ingestion
+- Neo4j constraints and indexes for Customer, Device, Mobile, BankAccount, Dealer, Location, and Application nodes.
+- Idempotent graph projection from PostgreSQL or deterministic JSON using `scripts/sync-postgres-to-neo4j.sh`.
+- Canonical graph relationships: `SUBMITTED`, `USES_DEVICE`, `OWNS_MOBILE`, `DISBURSED_TO`, `FACILITATED_BY`, `LOCATED_AT`, and `GUARANTOR_FOR`.
+- Offline graph tests and live 1–3 hop verification; the Rahul Kumar demo connects to five peers through a shared device.
+
+### Phase 4: Configurable Rule Engine
+- Configuration-backed thresholds and contributions for shared device, mobile, bank account, customer velocity, serial guarantor, and high-risk dealer signals.
+- `POST /api/v1/applications/{applicationId}/rule-evaluation` queries the canonical graph, produces explainable signals, and idempotently persists a `rules-v1` risk decision.
+- Live validation of `APP-DEMO-001` returned **77 / HIGH / REVIEW** from shared device, mobile, bank account, and high-risk dealer signals—without importing fraud-ring ground truth.
+- Java unit tests validate clean approval and killer-demo-style scoring; `scripts/verify-phase-4.sh` runs the preceding checks and backend test suite.
+
 ---
 
 ## Measured Database Record Counts (Seed 42, Small scale)
@@ -69,19 +82,13 @@ The transactional schema is deployed via Flyway migrations with Spring Data JPA 
 
 - **Frontend Dashboard**: `http://localhost:3000`
 - **Backend API Health**: `http://localhost:8080/api/v1/health`
+- **Rule Evaluation**: `POST http://localhost:8080/api/v1/applications/{id}/rule-evaluation`
 - **FastAPI ML Service Health**: `http://localhost:8000/health`
 - **Neo4j Browser / Bolt**: `http://localhost:7474` / `bolt://localhost:7687`
 - **PostgreSQL Database**: `localhost:5432`
 
 ---
 
-## Completed — Phase 3: Neo4j Canonical Graph Ingestion
+## Next milestone — Phase 5: Graph Feature Engineering (Layer 2)
 
-1. Neo4j constraints and indexes for Customer, Device, Mobile, BankAccount, Dealer, Location, and Application nodes.
-2. Idempotent graph projection from PostgreSQL or deterministic JSON using `scripts/sync-postgres-to-neo4j.sh`.
-3. Canonical graph relationships: `SUBMITTED`, `USES_DEVICE`, `OWNS_MOBILE`, `DISBURSED_TO`, `FACILITATED_BY`, `LOCATED_AT`, and `GUARANTOR_FOR`.
-4. Offline graph tests and live 1–3 hop verification; the Rahul Kumar demo connects to five peers through a shared device.
-
-## Next milestone — Phase 4: Configurable Rule Engine
-
-Implement threshold-configured velocity, shared-entity, and high-risk-dealer rules on top of the canonical graph.
+Implement Layer 2 topological features (centrality, community density, component size) in the Python ML service and Neo4j queries.

@@ -14,7 +14,7 @@
 | **Phase 1** | Foundations & Local Infrastructure | **COMPLETE** | Docker Compose multi-container stack running & healthy (Postgres 16, Neo4j 5, Spring Boot 3.4 / Java 21, FastAPI / Python 3.12, Next.js 15). |
 | **Phase 2** | Relational Schema & Deterministic Generator | **COMPLETE** | Flyway V1 schema (14 tables), JPA entity layer, deterministic synthetic data generator with 6 fraud patterns + Killer Demo, 100% test coverage & DB seeded. |
 | **Phase 3** | Neo4j Canonical Graph Ingestion | **COMPLETE & VERIFIED** | Neo4j constraints/indexes, idempotent PostgreSQL/JSON projection, and live 1–3 hop traversal checks. |
-| **Phase 4** | Configurable Rule Engine | Pending | Layer 1 fraud heuristics (shared device/mobile thresholds, velocity checks). |
+| **Phase 4** | Configurable Rule Engine | **COMPLETE & VERIFIED** | Configurable graph-backed rules, persisted explanations, and live killer-demo evaluation. |
 | **Phase 5** | Graph Feature Engineering | Pending | Layer 2 topological features (centrality, community density, component size). |
 | **Phase 6** | Supervised & Anomaly ML Models | Pending | Layer 3 LightGBM/XGBoost classifier + Isolation Forest. |
 | **Phase 7** | Explainable Risk Decision API | Pending | Unified risk score, reason codes, fraud ring attribution. |
@@ -152,9 +152,11 @@ The schema is versioned via Flyway migrations and validated by Hibernate (`ddl-a
 - Ground-truth registry tables are deliberately excluded from the graph projection.
 - Offline graph tests plus live Neo4j validation (226 complete application subgraphs; Rahul Kumar reaches five peers via shared device).
 
-### Phase 4: Rule Engine
-- Configurable rule definitions (thresholds in configuration, not hardcoded in business logic).
-- Velocity rules, shared entity limits, high-risk dealer heuristics.
+### Phase 4: Rule Engine — Complete
+- Configuration-backed thresholds and contributions for shared device, mobile, bank account, customer velocity, serial guarantor, and high-risk dealer signals.
+- `POST /api/v1/applications/{applicationId}/rule-evaluation` queries the canonical graph, produces explainable signals, and idempotently persists a `rules-v1` risk decision.
+- Live validation of `APP-DEMO-001` returned **77 / HIGH / REVIEW** from shared device, mobile, bank account, and high-risk dealer signals—without importing fraud-ring ground truth.
+- Java unit tests validate clean approval and killer-demo-style scoring; `scripts/verify-phase-4.sh` runs the preceding checks and backend test suite.
 
 ### Phase 5: Graph Features & Community Analysis
 - Degree centrality, shared entity degree, distance to known risky nodes, connected component sizes, community detection.
