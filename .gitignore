@@ -1,0 +1,24 @@
+.env
+.DS_Store
+.idea/
+.vscode/
+.docker/
+.m2/
+*.log
+*.pid
+*.swp
+**/node_modules/
+**/.next/
+**/*.tsbuildinfo
+**/target/
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/
+coverage/
+htmlcov/
+data-generator/output/
+
+# Local/reference material not required to build or operate Sentinel.
+/AGENT_LLM_PROMPT.md
+/Cover Page 1.pptx
+/TVS_Credit_EPIC_8_IT_Case_Study (1).pdf

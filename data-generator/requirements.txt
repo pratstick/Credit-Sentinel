@@ -1,0 +1,5 @@
+# Synthetic Data Generator Requirements
+# Pure Python standard library is supported out of the box.
+# Optional direct DB connection:
+psycopg2-binary>=2.9.9
+
