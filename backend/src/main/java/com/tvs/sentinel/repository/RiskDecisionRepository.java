@@ -8,8 +8,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface RiskDecisionRepository extends JpaRepository<RiskDecisionEntity, String> {
-    Optional<RiskDecisionEntity> findByApplication_ApplicationId(String applicationId);
+    List<RiskDecisionEntity> findByApplication_ApplicationId(String applicationId);
+    Optional<RiskDecisionEntity> findFirstByApplication_ApplicationIdOrderByCreatedAtDesc(String applicationId);
+    Optional<RiskDecisionEntity> findFirstByApplication_ApplicationIdAndModelVersion(String applicationId, String modelVersion);
     List<RiskDecisionEntity> findByRiskLevel(String riskLevel);
     List<RiskDecisionEntity> findByDecision(String decision);
 }
-

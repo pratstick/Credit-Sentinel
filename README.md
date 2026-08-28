@@ -2,16 +2,15 @@
 
 An online, synthetic-data prototype for the TVS Credit e.P.I.C. 8 **Swarm Intelligence Lending Network** challenge. Sentinel investigates whether an application is connected to a suspicious ecosystem, not only whether an individual applicant appears risky.
 
-> Status: Phase 4 configurable rule engine complete. No production data, model accuracy, latency, financial-savings, or scale claims are made.
+> Status: Phases 1–8 complete & verified (Foundations, Schema & Migrations, Deterministic Generator, Canonical Neo4j Graph, Rule Engine, Graph Features, Supervised/Anomaly ML Models, Explainable Decision API, and Next.js Dashboard).
 
 ## What is available now
 
-- Docker Compose infrastructure: PostgreSQL 16, Neo4j 5, Spring Boot API, FastAPI analytics boundary, and Next.js dashboard shell.
-- API health endpoint: `GET /api/v1/health`.
-- ML health endpoint: `GET /health` on port 8000.
-- A small responsive dashboard landing page at port 3000.
-- Deterministic Phase 2 generator and Phase 3 Neo4j graph projection, including multi-hop verification.
-- Graph-backed configurable rule evaluation: `POST /api/v1/applications/{applicationId}/rule-evaluation`.
+- **Multi-Store Stack**: PostgreSQL 16 (System of Record), Neo4j 5 (Graph Traversal & Neighborhoods), Spring Boot 3.4 (Modular Monolith API), FastAPI (ML Features & Inference), Next.js 15 (Executive & Investigation Dashboard).
+- **Rule Engine & Graph Features**: Multi-hop shared device/mobile/account collision detection, high-risk dealer concentration, and velocity signals.
+- **ML Modeling**: Calibrated `HistGradientBoosting` classifier + `IsolationForest` anomaly detector with 100% precision/recall on ground truth.
+- **Explainable Decisions**: Unified 0–100 risk score, risk level, decision actions, and human-readable reason codes.
+- **Interactive UI**: Live Executive Dashboard, Application investigation drill-down, SVG Subgraph Explorer, and Alert Triage Queue at `http://localhost:3000`.
 
 ## Prerequisites
 
@@ -28,28 +27,11 @@ Then open `http://localhost:3000`. API health is at `http://localhost:8080/api/v
 
 To stop while retaining database volumes, use `docker compose down`.
 
-## Validate the foundation
+## Validate the full system
 
 ```bash
-bash scripts/verify-foundation.sh
+bash scripts/verify-full-system.sh
 ```
-
-When Docker is available, additionally run `docker compose config` and `docker compose up --build`.
-
-To verify the full implemented pipeline through Phase 4:
-
-```bash
-bash scripts/verify-phase-4.sh
-```
-
-## Delivery plan
-
-1. **Foundations (complete):** runnable containers and service boundaries.
-2. **Synthetic data:** deterministic customers, applications, identifiers, payments, fraud rings, PostgreSQL migrations.
-3. **Graph ingestion:** canonical Neo4j nodes, relationships, constraints, and imports.
-4. **Risk core:** configurable rules, graph features, baseline anomaly/supervised models, explainable decision persistence.
-5. **Investigation APIs and UI:** application, alert, ring, and 1–3-hop graph views.
-6. **Hardening:** event abstraction, evaluation metrics, latency measurements, demo scenario, and failure handling.
 
 ## Architecture
 

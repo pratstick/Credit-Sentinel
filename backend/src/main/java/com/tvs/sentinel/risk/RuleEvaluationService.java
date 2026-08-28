@@ -27,7 +27,7 @@ public class RuleEvaluationService {
         ApplicationEntity application = applications.findById(applicationId).orElseThrow(() -> new IllegalArgumentException("Unknown application: " + applicationId));
         RuleMetrics metrics = graphMetrics.metricsFor(applicationId);
         RuleEvaluation evaluation = scoring.evaluate(metrics);
-        RiskDecisionEntity entity = decisions.findByApplication_ApplicationId(applicationId)
+        RiskDecisionEntity entity = decisions.findFirstByApplication_ApplicationIdAndModelVersion(applicationId, "rules-v1")
             .orElseGet(() -> new RiskDecisionEntity("RD-RULE-" + applicationId, application, 0, "LOW", "APPROVE", "rules-v1", "{}"));
         entity.setRiskScore(evaluation.riskScore());
         entity.setRiskLevel(evaluation.riskLevel());
