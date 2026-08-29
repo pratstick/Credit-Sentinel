@@ -43,8 +43,15 @@ public class ApplicationController {
     @Transactional(readOnly = true)
     public List<ApplicationDto> listApplications(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
-        return applicationRepository.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")))
+            @RequestParam(defaultValue = "100") int size,
+            @RequestParam(defaultValue = "risk") String sort) {
+        if ("created".equalsIgnoreCase(sort)) {
+            return applicationRepository.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")))
+                    .stream()
+                    .map(this::toDto)
+                    .collect(Collectors.toList());
+        }
+        return applicationRepository.findAllOrderByRiskScoreDesc(PageRequest.of(page, size))
                 .stream()
                 .map(this::toDto)
                 .collect(Collectors.toList());

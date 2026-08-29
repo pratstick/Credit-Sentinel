@@ -2,12 +2,14 @@ import unittest
 import os
 from adapters.ieee_cis_adapter import IeeeCisAdapter
 from adapters.lending_club_adapter import LendingClubAdapter
+from adapters.huggingface_fraud_adapter import HuggingFaceFraudAdapter
 from ingest_public import generate_ieee_sample, generate_lc_sample
 
 class PublicDatasetAdapterTests(unittest.TestCase):
     def setUp(self):
         self.ieee_adapter = IeeeCisAdapter()
         self.lc_adapter = LendingClubAdapter()
+        self.hf_adapter = HuggingFaceFraudAdapter()
 
     def test_ieee_cis_transformation(self):
         """Verifies IEEE-CIS transaction translation into canonical entities."""
@@ -51,6 +53,22 @@ class PublicDatasetAdapterTests(unittest.TestCase):
         self.assertTrue(app["application_id"].startswith("APP-LC-"))
         self.assertTrue(app["customer_id"].startswith("CUS-LC-"))
         self.assertIn(app["loan_type"], ["Two-Wheeler", "Consumer Durable", "Used-Car", "Commercial Vehicle", "Tractor", "Personal"])
+
+    def test_huggingface_fraud_transformation(self):
+        """Verifies Hugging Face transaction fraud dataset translation into canonical entities."""
+        sample_records = [
+            {"step": 1, "type": "TRANSFER", "amount": 105000.0, "nameOrig": "sdv-pii-001", "nameDest": "sdv-pii-mule1", "isFraud": 1},
+            {"step": 1, "type": "CASH_OUT", "amount": 95000.0, "nameOrig": "sdv-pii-002", "nameDest": "sdv-pii-mule1", "isFraud": 1},
+            {"step": 2, "type": "PAYMENT", "amount": 45000.0, "nameOrig": "sdv-pii-003", "nameDest": "sdv-pii-clean1", "isFraud": 0},
+        ]
+        bundle = self.hf_adapter.transform(sample_records)
+
+        self.assertEqual(len(bundle.applications), 3)
+        self.assertEqual(len(bundle.customers), 3)
+        self.assertEqual(len(bundle.fraud_rings), 1)
+        self.assertEqual(len(bundle.fraud_ring_members), 2)
+        self.assertTrue(bundle.applications[0]["application_id"].startswith("APP-HF-"))
+        self.assertEqual(bundle.fraud_rings[0]["pattern_type"], "SHARED_ACCOUNT")
 
     def test_export_integrity(self):
         """Verifies SQL, Cypher, and JSON exporters generate non-empty files."""

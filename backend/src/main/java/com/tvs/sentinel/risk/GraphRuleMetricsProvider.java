@@ -33,7 +33,7 @@ public class GraphRuleMetricsProvider {
     }
 
     private String dealerTier(String applicationId) {
-        return neo4j.query("MATCH (:Application {applicationId: $applicationId})-[:FACILITATED_BY]->(dealer:Dealer) RETURN dealer.riskTier AS tier")
+        return neo4j.query("MATCH (:Application {applicationId: $applicationId})-[:FACILITATED_BY]->(dealer:Dealer) RETURN dealer.riskTier AS tier LIMIT 1")
             .bind(applicationId).to("applicationId").fetch().one().map(row -> String.valueOf(row.get("tier"))).orElse("LOW");
     }
 

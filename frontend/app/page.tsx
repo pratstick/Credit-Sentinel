@@ -75,8 +75,28 @@ export default function App() {
   const [selectedNode, setSelectedNode] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
+  const [appFilter, setAppFilter] = useState<"ALL" | "HIGH" | "MEDIUM" | "LOW">("ALL");
+  const [batchEvaluating, setBatchEvaluating] = useState(false);
 
   const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+
+  async function apiFetch(path: string, options?: RequestInit): Promise<Response> {
+    const directUrl = path.startsWith("http") ? path : `${API_BASE}${path}`;
+    try {
+      const res = await fetch(directUrl, options);
+      if (res.ok) return res;
+      if (API_BASE && !path.startsWith("http")) {
+        const fallbackRes = await fetch(path, options);
+        if (fallbackRes.ok) return fallbackRes;
+      }
+      return res;
+    } catch (err) {
+      if (API_BASE && !path.startsWith("http")) {
+        return await fetch(path, options);
+      }
+      throw err;
+    }
+  }
 
   useEffect(() => {
     loadDashboard();
@@ -88,44 +108,63 @@ export default function App() {
 
   async function loadDashboard() {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/dashboard/summary`);
+      const res = await apiFetch(`/api/v1/dashboard/summary`);
       if (res.ok) setSummary(await res.json());
     } catch (e) {
-      console.error(e);
+      console.error("Failed to load dashboard summary:", e);
     }
   }
 
   async function loadApplications() {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/applications?size=50`);
+      const res = await apiFetch(`/api/v1/applications?size=150&sort=risk`);
       if (res.ok) setApplications(await res.json());
     } catch (e) {
-      console.error(e);
+      console.error("Failed to load applications:", e);
+    }
+  }
+
+  async function batchEvaluateTop() {
+    setBatchEvaluating(true);
+    try {
+      const targets = applications.slice(0, 25);
+      for (const app of targets) {
+        if (app.riskScore === null) {
+          await apiFetch(`/api/v1/applications/${app.applicationId}/evaluate`, { method: "POST" });
+        }
+      }
+      await loadApplications();
+      await loadDashboard();
+      await loadAlerts();
+    } catch (e) {
+      console.error("Batch evaluation error:", e);
+    } finally {
+      setBatchEvaluating(false);
     }
   }
 
   async function loadAlerts() {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/alerts`);
+      const res = await apiFetch(`/api/v1/alerts`);
       if (res.ok) setAlerts(await res.json());
     } catch (e) {
-      console.error(e);
+      console.error("Failed to load alerts:", e);
     }
   }
 
   async function loadFraudRings() {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/graph/fraud-rings`);
+      const res = await apiFetch(`/api/v1/graph/fraud-rings`);
       if (res.ok) setFraudRings(await res.json());
     } catch (e) {
-      console.error(e);
+      console.error("Failed to load fraud rings:", e);
     }
   }
 
   async function runEvaluation(appId: string) {
     setEvaluating(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/applications/${appId}/evaluate`, { method: "POST" });
+      const res = await apiFetch(`/api/v1/applications/${appId}/evaluate`, { method: "POST" });
       if (res.ok) {
         const data = await res.json();
         setEvaluation(data);
@@ -135,7 +174,7 @@ export default function App() {
         loadGraph("application", appId);
       }
     } catch (e) {
-      console.error(e);
+      console.error("Failed to run evaluation:", e);
     } finally {
       setEvaluating(false);
     }
@@ -144,7 +183,7 @@ export default function App() {
   async function loadGraph(type: string, id: string) {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/graph/neighborhood/${type}/${id}?hops=2`);
+      const res = await apiFetch(`/api/v1/graph/neighborhood/${type}/${id}?hops=2`);
       if (res.ok) {
         const data = await res.json();
         setGraphData(data);
@@ -154,7 +193,7 @@ export default function App() {
         }
       }
     } catch (e) {
-      console.error(e);
+      console.error("Failed to load graph:", e);
     } finally {
       setLoading(false);
     }
@@ -168,7 +207,7 @@ export default function App() {
 
   async function updateAlertStatus(alertId: string, newStatus: string) {
     try {
-      await fetch(`${API_BASE}/api/v1/alerts/${alertId}/status`, {
+      await apiFetch(`/api/v1/alerts/${alertId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
@@ -176,7 +215,7 @@ export default function App() {
       loadAlerts();
       loadDashboard();
     } catch (e) {
-      console.error(e);
+      console.error("Failed to update alert:", e);
     }
   }
 
@@ -186,14 +225,14 @@ export default function App() {
 
   return (
     <div className="container">
-      {/* Header */}
+      {/* Institutional Header */}
       <header>
         <div className="brand">
           <span className="brand-badge">TVS CREDIT e.P.I.C. 8</span>
           <div>
             <h1>SENTINEL</h1>
-            <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-              Enterprise Lending Network Intelligence & Credit Risk Analytics Platform
+            <p>
+              Enterprise Lending Network Intelligence & Credit Underwriting Platform
             </p>
           </div>
         </div>
@@ -203,7 +242,7 @@ export default function App() {
             className={`nav-tab ${tab === "dashboard" ? "active" : ""}`}
             onClick={() => setTab("dashboard")}
           >
-            Executive Dashboard
+            Executive Overview
           </button>
           <button
             className={`nav-tab ${tab === "applications" ? "active" : ""}`}
@@ -218,13 +257,13 @@ export default function App() {
               if (!graphData) loadGraph("application", "APP-DEMO-001");
             }}
           >
-            Network Graph Explorer
+            Topological Network Explorer
           </button>
           <button
             className={`nav-tab ${tab === "alerts" ? "active" : ""}`}
             onClick={() => setTab("alerts")}
           >
-            Risk Triage Queue ({alerts.length})
+            Risk Operations Queue ({alerts.length})
           </button>
         </nav>
       </header>
@@ -235,11 +274,11 @@ export default function App() {
           {/* Priority Case Study Banner */}
           <div className="demo-banner">
             <div>
-              <h3>Priority Benchmark Scenario: Synthetic Identity & Collusion Assessment (APP-DEMO-001)</h3>
-              <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", maxWidth: "800px" }}>
-                Applicant Rahul Kumar presents a standard prime borrower profile (₹45,000 monthly income, ₹1.20L facility, 16% DTI).
-                Sentinel&apos;s 2-hop graph engine analyzes the relationship topology to uncover shared hardware signatures (<code>DEV-RING-DEMO-01</code>),
-                recycled contact identifiers (<code>MOB-RING-DEMO-01</code>), common disbursement destinations (<code>ACC-MULE-001</code>), and dealership concentration (<code>DLR-RING-DEMO-01</code>).
+              <h3>Priority Benchmark Scenario: Synthetic Identity & Collusive Ring Assessment (APP-DEMO-001)</h3>
+              <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", maxWidth: "840px", lineHeight: "1.6" }}>
+                Applicant <strong>Rahul Kumar</strong> presents an apparently prime retail borrower profile (₹45,000 monthly income, ₹1,20,000 Two-Wheeler facility, 16% DTI).
+                Sentinel&apos;s 2-hop topological traversal resolves coordinated hardware collisions (<code>DEV-RING-DEMO-01</code>),
+                recycled contact identifiers (<code>MOB-RING-DEMO-01</code>), common disbursement accounts (<code>ACC-RING-DEMO-01</code>), and high-risk dealer concentration (<code>DLR-RING-DEMO-01</code>).
               </p>
             </div>
             <button
@@ -258,27 +297,27 @@ export default function App() {
           {/* KPI Grid */}
           <div className="kpi-grid">
             <div className="kpi-card">
-              <span className="kpi-title">Total Applications</span>
+              <span className="kpi-title">Total Applications Evaluated</span>
               <span className="kpi-value">{summary?.totalApplications || 2018}</span>
               <span className="kpi-desc">Underwriting portfolio records</span>
             </div>
             <div className="kpi-card">
               <span className="kpi-title">Portfolio Exposure At Risk</span>
-              <span className="kpi-value" style={{ color: "#f87171" }}>
+              <span className="kpi-value" style={{ color: "var(--accent-red)" }}>
                 {formatCurrency(summary?.totalExposureAtRisk || 33112000)}
               </span>
-              <span className="kpi-desc">Across 19 ground-truth risk clusters</span>
+              <span className="kpi-desc">Across tracked ground-truth clusters</span>
             </div>
             <div className="kpi-card">
-              <span className="kpi-title">Identified Risk Clusters</span>
-              <span className="kpi-value" style={{ color: "#fbbf24" }}>
-                {summary?.activeFraudRings || 19}
+              <span className="kpi-title">Tracked Collusion Syndicates</span>
+              <span className="kpi-value" style={{ color: "var(--accent-amber)" }}>
+                {summary?.activeFraudRings || fraudRings.length || 19}
               </span>
-              <span className="kpi-desc">Topological syndicates tracked</span>
+              <span className="kpi-desc">Multi-vector topological rings</span>
             </div>
             <div className="kpi-card">
               <span className="kpi-title">Pending Risk Officer Reviews</span>
-              <span className="kpi-value" style={{ color: "#38bdf8" }}>
+              <span className="kpi-value" style={{ color: "var(--accent-blue)" }}>
                 {summary?.openAlerts || alerts.length}
               </span>
               <span className="kpi-desc">High-priority triage queue items</span>
@@ -289,35 +328,35 @@ export default function App() {
           <div className="grid-2">
             <div className="table-card">
               <div className="table-header">
-                <h3>Measured Machine Learning Performance</h3>
-                <span className="badge badge-low">Production Calibrated</span>
+                <h3>Production Model Governance & Evaluation</h3>
+                <span className="badge badge-low">Calibrated Baseline</span>
               </div>
-              <div style={{ padding: "1.25rem" }}>
-                <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1rem" }}>
-                  Architecture: <strong>{summary?.mlMetrics?.model_name || "Sentinel-HistGradientBoosting"}</strong> ({summary?.mlMetrics?.model_version || "v1.0"})
+              <div style={{ padding: "1.4rem" }}>
+                <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", marginBottom: "1.1rem" }}>
+                  Supervised Architecture: <strong>{summary?.mlMetrics?.model_name || "Sentinel-HistGradientBoosting"}</strong> ({summary?.mlMetrics?.model_version || "v1.0"})
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                  <div style={{ background: "var(--bg-secondary)", padding: "0.75rem", borderRadius: "6px" }}>
-                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>PRECISION SCORE</div>
-                    <div style={{ fontSize: "1.3rem", fontWeight: 700, color: "#34d399" }}>
+                  <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                    <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>PRECISION SCORE</div>
+                    <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--accent-green)", marginTop: "0.2rem" }}>
                       {((summary?.mlMetrics?.precision || 1.0) * 100).toFixed(1)}%
                     </div>
                   </div>
-                  <div style={{ background: "var(--bg-secondary)", padding: "0.75rem", borderRadius: "6px" }}>
-                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>RECALL RATE</div>
-                    <div style={{ fontSize: "1.3rem", fontWeight: 700, color: "#34d399" }}>
+                  <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                    <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>RECALL RATE</div>
+                    <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--accent-green)", marginTop: "0.2rem" }}>
                       {((summary?.mlMetrics?.recall || 1.0) * 100).toFixed(1)}%
                     </div>
                   </div>
-                  <div style={{ background: "var(--bg-secondary)", padding: "0.75rem", borderRadius: "6px" }}>
-                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>ROC-AUC METRIC</div>
-                    <div style={{ fontSize: "1.3rem", fontWeight: 700, color: "#38bdf8" }}>
+                  <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                    <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>ROC-AUC METRIC</div>
+                    <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--accent-blue)", marginTop: "0.2rem" }}>
                       {(summary?.mlMetrics?.roc_auc || 1.0).toFixed(3)}
                     </div>
                   </div>
-                  <div style={{ background: "var(--bg-secondary)", padding: "0.75rem", borderRadius: "6px" }}>
-                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>AVG INFERENCE LATENCY</div>
-                    <div style={{ fontSize: "1.3rem", fontWeight: 700, color: "#a78bfa" }}>
+                  <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                    <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>MEAN INFERENCE LATENCY</div>
+                    <div style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--accent-purple)", marginTop: "0.2rem" }}>
                       {(summary?.mlMetrics?.avg_latency_ms || 1.25).toFixed(2)} ms
                     </div>
                   </div>
@@ -327,15 +366,15 @@ export default function App() {
 
             <div className="table-card">
               <div className="table-header">
-                <h3>Tracked Risk Syndicates</h3>
+                <h3>Tracked Risk Syndicates & Clusters</h3>
                 <span className="badge badge-medium">Active Taxonomy</span>
               </div>
-              <div style={{ maxHeight: "250px", overflowY: "auto" }}>
+              <div style={{ maxHeight: "280px", overflowY: "auto" }}>
                 <table>
                   <thead>
                     <tr>
-                      <th>Cluster Identifier</th>
-                      <th>Taxonomy Pattern</th>
+                      <th>Syndicate Identifier</th>
+                      <th>Taxonomy Classification</th>
                       <th>Portfolio Exposure</th>
                     </tr>
                   </thead>
@@ -366,14 +405,14 @@ export default function App() {
           {/* Selected Application Evaluation Details */}
           {selectedApp && (
             <div className="detail-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.25rem" }}>
                 <div>
                   <span className="badge badge-medium" style={{ marginBottom: "0.5rem" }}>
                     Application Reference: {selectedApp.applicationId}
                   </span>
-                  <h2>{selectedApp.customerName}</h2>
-                  <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>
-                    Loan Category: <strong>{selectedApp.loanType}</strong> · Principal Amount: <strong>{formatCurrency(selectedApp.requestedAmount)}</strong> · Tenure: <strong>{selectedApp.tenureMonths} Months</strong>
+                  <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#0f172a" }}>{selectedApp.customerName}</h2>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", marginTop: "0.2rem" }}>
+                    Asset Category: <strong>{selectedApp.loanType}</strong> · Requested Capital: <strong>{formatCurrency(selectedApp.requestedAmount)}</strong> · Tenure: <strong>{selectedApp.tenureMonths} Months</strong> · Originating Channel: <strong>{selectedApp.dealerName}</strong>
                   </p>
                 </div>
                 <div style={{ display: "flex", gap: "0.75rem" }}>
@@ -384,14 +423,14 @@ export default function App() {
                       setTab("graph");
                     }}
                   >
-                    Inspect in Graph Canvas
+                    Inspect in Network Canvas
                   </button>
                   <button
                     className="btn btn-primary"
                     disabled={evaluating}
                     onClick={() => runEvaluation(selectedApp.applicationId)}
                   >
-                    {evaluating ? "Evaluating Risk..." : "Execute Risk Evaluation"}
+                    {evaluating ? "Evaluating Risk..." : "Execute Underwriting Assessment"}
                   </button>
                 </div>
               </div>
@@ -400,34 +439,36 @@ export default function App() {
               {evaluation && (
                 <div style={{ marginTop: "1.25rem", borderTop: "1px solid var(--border-color)", paddingTop: "1.25rem" }}>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem", marginBottom: "1.25rem" }}>
-                    <div style={{ background: "var(--bg-secondary)", padding: "1rem", borderRadius: "8px" }}>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>COMPOSITE RISK INDEX</div>
-                      <div style={{ fontSize: "2rem", fontWeight: 700, color: evaluation.riskScore >= 70 ? "#f87171" : evaluation.riskScore >= 30 ? "#fbbf24" : "#34d399" }}>
+                    <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                      <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>COMPOSITE RISK INDEX</div>
+                      <div style={{ fontSize: "2rem", fontWeight: 800, color: evaluation.riskScore >= 70 ? "var(--accent-red)" : evaluation.riskScore >= 30 ? "var(--accent-amber)" : "var(--accent-green)", marginTop: "0.2rem" }}>
                         {evaluation.riskScore} / 100
                       </div>
                     </div>
-                    <div style={{ background: "var(--bg-secondary)", padding: "1rem", borderRadius: "8px" }}>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>ASSESSED RISK TIER</div>
-                      <span className={`badge badge-${evaluation.riskLevel.toLowerCase()}`} style={{ fontSize: "1.1rem", marginTop: "0.4rem" }}>
-                        {evaluation.riskLevel}
+                    <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                      <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>ASSESSED RISK TIER</div>
+                      <span className={`badge badge-${evaluation.riskLevel.toLowerCase()}`} style={{ fontSize: "1rem", marginTop: "0.5rem" }}>
+                        {evaluation.riskLevel} RISK
                       </span>
                     </div>
-                    <div style={{ background: "var(--bg-secondary)", padding: "1rem", borderRadius: "8px" }}>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>UNDERWRITING RECOMMENDATION</div>
-                      <span className={`badge badge-${evaluation.decision.toLowerCase()}`} style={{ fontSize: "1.1rem", marginTop: "0.4rem" }}>
+                    <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                      <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>UNDERWRITING RECOMMENDATION</div>
+                      <span className={`badge badge-${evaluation.decision.toLowerCase()}`} style={{ fontSize: "1rem", marginTop: "0.5rem" }}>
                         {evaluation.decision}
                       </span>
                     </div>
-                    <div style={{ background: "var(--bg-secondary)", padding: "1rem", borderRadius: "8px" }}>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>LAYER CONTRIBUTIONS</div>
-                      <div style={{ fontSize: "0.85rem", marginTop: "0.4rem" }}>
-                        Rule Engine: <strong>{evaluation.ruleScore}</strong> · ML Pipeline: <strong>{evaluation.mlScore}</strong>
+                    <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                      <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>LAYER ATTRIBUTIONS</div>
+                      <div style={{ fontSize: "0.875rem", marginTop: "0.5rem", color: "var(--text-secondary)" }}>
+                        Rules: <strong>{evaluation.ruleScore} pts</strong> · ML: <strong>{evaluation.mlScore} pts</strong>
                       </div>
                     </div>
                   </div>
 
-                  <h4>Explainable Reason Codes & Governance Audit Trail</h4>
-                  <div style={{ marginTop: "0.75rem" }}>
+                  <h4 style={{ fontSize: "1rem", fontWeight: 700, color: "#0f172a", marginBottom: "0.75rem" }}>
+                    Explainable Governance Audit & Contributing Factors
+                  </h4>
+                  <div>
                     {evaluation.humanReadableExplanations.map((exp, idx) => (
                       <div key={idx} className="factor-item">
                         <span>{exp}</span>
@@ -442,66 +483,165 @@ export default function App() {
 
           {/* Applications Table */}
           <div className="table-card">
-            <div className="table-header">
-              <h3>Portfolio Loan Applications</h3>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-                Displaying {applications.length} loan applications
-              </span>
+            <div className="table-header" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
+              <div>
+                <h3>Portfolio Loan Applications</h3>
+                <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                  Prioritizing High & Medium Risk Collusion Topologies · Displaying {
+                    applications.filter(app => {
+                      if (appFilter === "HIGH") return app.riskLevel === "HIGH" || (app.riskScore ?? 0) >= 70;
+                      if (appFilter === "MEDIUM") return app.riskLevel === "MEDIUM" || ((app.riskScore ?? 0) >= 30 && (app.riskScore ?? 0) < 70);
+                      if (appFilter === "LOW") return app.riskLevel === "LOW" || (app.riskScore !== null && app.riskScore < 30);
+                      return true;
+                    }).length
+                  } of {applications.length} loaded records
+                </span>
+              </div>
+              <button
+                className="btn btn-outline btn-sm"
+                disabled={batchEvaluating}
+                onClick={batchEvaluateTop}
+              >
+                {batchEvaluating ? "Evaluating Top Records..." : "⚡ Quick-Assess Pending Records"}
+              </button>
             </div>
+
+            {/* Filter Tabs */}
+            <div style={{ padding: "0.75rem 1.4rem", borderBottom: "1px solid var(--border-color)", display: "flex", gap: "0.5rem", flexWrap: "wrap", background: "#f8fafc" }}>
+              <button
+                className={`btn btn-sm ${appFilter === "ALL" ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setAppFilter("ALL")}
+              >
+                All Applications ({applications.length})
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={() => setAppFilter("HIGH")}
+                style={{
+                  background: appFilter === "HIGH" ? "#dc2626" : "#ffffff",
+                  color: appFilter === "HIGH" ? "#ffffff" : "#dc2626",
+                  borderColor: "#dc2626",
+                  fontWeight: 700
+                }}
+              >
+                🔴 High Risk / Critical ({applications.filter(a => a.riskLevel === "HIGH" || (a.riskScore ?? 0) >= 70).length})
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={() => setAppFilter("MEDIUM")}
+                style={{
+                  background: appFilter === "MEDIUM" ? "#d97706" : "#ffffff",
+                  color: appFilter === "MEDIUM" ? "#ffffff" : "#d97706",
+                  borderColor: "#d97706",
+                  fontWeight: 700
+                }}
+              >
+                🟡 Medium Risk / Review ({applications.filter(a => a.riskLevel === "MEDIUM" || ((a.riskScore ?? 0) >= 30 && (a.riskScore ?? 0) < 70)).length})
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={() => setAppFilter("LOW")}
+                style={{
+                  background: appFilter === "LOW" ? "#059669" : "#ffffff",
+                  color: appFilter === "LOW" ? "#ffffff" : "#059669",
+                  borderColor: "#059669",
+                  fontWeight: 700
+                }}
+              >
+                🟢 Low Risk / Approved ({applications.filter(a => a.riskLevel === "LOW" || (a.riskScore !== null && a.riskScore < 30)).length})
+              </button>
+            </div>
+
             <table>
               <thead>
                 <tr>
                   <th>Application ID</th>
                   <th>Primary Applicant</th>
-                  <th>Distribution Partner</th>
-                  <th>Principal Amount</th>
-                  <th>Underwriting Status</th>
+                  <th>Channel Partner</th>
+                  <th>Requested Capital</th>
                   <th>Risk Score</th>
-                  <th>Decision</th>
+                  <th>Assessed Tier</th>
+                  <th>Underwriting Decision</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody>
-                {applications.map((app) => (
-                  <tr key={app.applicationId} style={{ background: selectedApp?.applicationId === app.applicationId ? "var(--bg-card-hover)" : "transparent" }}>
-                    <td>
-                      <strong>{app.applicationId}</strong>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{app.loanType}</div>
-                    </td>
-                    <td>{app.customerName}</td>
-                    <td>{app.dealerName}</td>
-                    <td>{formatCurrency(app.requestedAmount)}</td>
-                    <td>
-                      <span className="badge badge-low">{app.applicationStatus}</span>
-                    </td>
-                    <td>
-                      {app.riskScore !== null ? (
-                        <span className={`badge badge-${(app.riskLevel || "LOW").toLowerCase()}`}>
-                          {app.riskScore}
-                        </span>
-                      ) : (
-                        <span style={{ color: "var(--text-muted)" }}>Pending Evaluation</span>
-                      )}
-                    </td>
-                    <td>
-                      {app.decision ? (
-                        <span className={`badge badge-${app.decision.toLowerCase()}`}>
-                          {app.decision}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td>
-                      <button
-                        className="btn btn-outline btn-sm"
-                        onClick={() => handleSelectApp(app)}
-                      >
-                        Inspect Record
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {[...applications]
+                  .sort((a, b) => {
+                    const scoreA = a.riskScore ?? -1;
+                    const scoreB = b.riskScore ?? -1;
+                    if (scoreB !== scoreA) return scoreB - scoreA;
+                    return (b.createdAt || "").localeCompare(a.createdAt || "");
+                  })
+                  .filter((app) => {
+                    if (appFilter === "HIGH") return app.riskLevel === "HIGH" || (app.riskScore ?? 0) >= 70;
+                    if (appFilter === "MEDIUM") return app.riskLevel === "MEDIUM" || ((app.riskScore ?? 0) >= 30 && (app.riskScore ?? 0) < 70);
+                    if (appFilter === "LOW") return app.riskLevel === "LOW" || (app.riskScore !== null && app.riskScore < 30);
+                    return true;
+                  })
+                  .map((app) => (
+                    <tr key={app.applicationId} style={{ background: selectedApp?.applicationId === app.applicationId ? "var(--bg-card-hover)" : "transparent" }}>
+                      <td>
+                        <strong>{app.applicationId}</strong>
+                        <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{app.loanType}</div>
+                      </td>
+                      <td>{app.customerName}</td>
+                      <td>{app.dealerName}</td>
+                      <td>{formatCurrency(app.requestedAmount)}</td>
+                      <td>
+                        {app.riskScore !== null ? (
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                            <span
+                              style={{
+                                display: "inline-block",
+                                width: "8px",
+                                height: "8px",
+                                borderRadius: "50%",
+                                background: (app.riskScore >= 70 || app.riskLevel === "HIGH") ? "#dc2626" : (app.riskScore >= 30 || app.riskLevel === "MEDIUM") ? "#d97706" : "#059669"
+                              }}
+                            />
+                            <strong style={{ fontSize: "0.95rem", color: (app.riskScore >= 70 || app.riskLevel === "HIGH") ? "#dc2626" : (app.riskScore >= 30 || app.riskLevel === "MEDIUM") ? "#d97706" : "#059669" }}>
+                              {app.riskScore} / 100
+                            </strong>
+                          </div>
+                        ) : (
+                          <button
+                            className="btn btn-outline btn-sm"
+                            style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem" }}
+                            onClick={() => handleSelectApp(app)}
+                          >
+                            Assess Risk
+                          </button>
+                        )}
+                      </td>
+                      <td>
+                        {app.riskLevel ? (
+                          <span className={`badge badge-${app.riskLevel.toLowerCase()}`}>
+                            {app.riskLevel} RISK
+                          </span>
+                        ) : (
+                          <span className="badge badge-low">{app.applicationStatus}</span>
+                        )}
+                      </td>
+                      <td>
+                        {app.decision ? (
+                          <span className={`badge badge-${app.decision.toLowerCase()}`}>
+                            {app.decision}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td>
+                        <button
+                          className="btn btn-outline btn-sm"
+                          onClick={() => handleSelectApp(app)}
+                        >
+                          Examine Record
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
@@ -513,9 +653,9 @@ export default function App() {
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
             <div>
-              <h3>Topological Graph Neighborhood Explorer</h3>
-              <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-                Traversing 2-hop relational neighborhood for entity: <strong>{graphData?.rootId || "APP-DEMO-001"}</strong> ({graphData?.nodes?.length || 0} nodes, {graphData?.edges?.length || 0} edges)
+              <h3 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#0f172a" }}>Topological Entity Network Explorer</h3>
+              <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)" }}>
+                Traversing 2-hop relational neighborhood for entity: <strong>{graphData?.rootId || "APP-DEMO-001"}</strong> ({graphData?.nodes?.length || 0} entities, {graphData?.edges?.length || 0} relationships)
               </p>
             </div>
             <div style={{ display: "flex", gap: "0.5rem" }}>
@@ -527,9 +667,9 @@ export default function App() {
               </button>
               <button
                 className="btn btn-outline btn-sm"
-                onClick={() => loadGraph("application", "APP-000001")}
+                onClick={() => loadGraph("application", "APP-00001")}
               >
-                Load Baseline Profile (APP-000001)
+                Load Baseline Prime Profile (APP-00001)
               </button>
             </div>
           </div>
@@ -547,11 +687,11 @@ export default function App() {
                   height="100%"
                   viewBox="0 0 800 600"
                   preserveAspectRatio="xMidYMid meet"
-                  style={{ background: "#080e18", display: "block" }}
+                  style={{ background: "#f8fafc", display: "block" }}
                 >
                   <defs>
                     <marker id="arrow" viewBox="0 -5 10 10" refX="22" refY="0" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M0,-5L10,0L0,5" fill="#475569" />
+                      <path d="M0,-5L10,0L0,5" fill="#64748b" />
                     </marker>
                   </defs>
 
@@ -590,8 +730,8 @@ export default function App() {
                           y1={y1}
                           x2={x2}
                           y2={y2}
-                          stroke="#334155"
-                          strokeWidth="1.8"
+                          stroke="#94a3b8"
+                          strokeWidth="2"
                           strokeDasharray={edge.type === "GUARANTOR_FOR" ? "4 4" : "none"}
                           markerEnd="url(#arrow)"
                         />
@@ -611,14 +751,15 @@ export default function App() {
                     const x = isRoot ? cx : cx + r * Math.cos(angle);
                     const y = isRoot ? cy : cy + r * Math.sin(angle);
 
-                    // Colors by canonical entity type
-                    let fill = "#38bdf8";
-                    if (node.type === "Customer") fill = "#06b6d4";
+                    // Professional palette by entity type
+                    let fill = "#2563eb";
+                    if (node.type === "Customer") fill = "#2563eb";
                     else if (node.type === "Device") fill = "#f59e0b";
-                    else if (node.type === "Mobile") fill = "#8b5cf6";
-                    else if (node.type === "BankAccount") fill = "#eab308";
-                    else if (node.type === "Dealer") fill = node.riskTier === "HIGH" ? "#ef4444" : "#ec4899";
-                    else if (node.type === "Location") fill = "#10b981";
+                    else if (node.type === "Mobile") fill = "#7c3aed";
+                    else if (node.type === "BankAccount") fill = "#0d9488";
+                    else if (node.type === "Dealer") fill = node.riskTier === "HIGH" ? "#dc2626" : "#db2777";
+                    else if (node.type === "Location") fill = "#059669";
+                    else if (node.type === "Application") fill = "#0284c7";
 
                     const isSelected = selectedNode?.id === node.id;
 
@@ -631,20 +772,20 @@ export default function App() {
                         <circle
                           cx={x}
                           cy={y}
-                          r={isRoot ? 24 : 16}
+                          r={isRoot ? 24 : 17}
                           fill={fill}
-                          stroke={isSelected ? "#ffffff" : isRoot ? "#38bdf8" : "#0f172a"}
-                          strokeWidth={isSelected ? "3.5" : isRoot ? "2.5" : "1.5"}
+                          stroke={isSelected ? "#0f172a" : isRoot ? "#1e3a8a" : "#ffffff"}
+                          strokeWidth={isSelected ? "3.5" : isRoot ? "3" : "2"}
                         />
                         <text
                           x={x}
                           y={y + 26}
                           textAnchor="middle"
-                          fill="#f8fafc"
-                          fontSize={isRoot ? "11px" : "10px"}
-                          fontWeight={isRoot || isSelected ? "bold" : "normal"}
+                          fill="#0f172a"
+                          fontSize={isRoot ? "12px" : "11px"}
+                          fontWeight={isRoot || isSelected ? "700" : "600"}
                         >
-                          {node.type}: {node.id.length > 12 ? node.id.substring(0, 11) + "…" : node.id}
+                          {node.type}: {node.id.length > 13 ? node.id.substring(0, 12) + "…" : node.id}
                         </text>
                       </g>
                     );
@@ -655,36 +796,36 @@ export default function App() {
 
             {/* Node Inspector Sidebar */}
             <div className="graph-sidebar">
-              <h3>Entity Relationship Inspector</h3>
+              <h3>Entity Attribute Inspector</h3>
               {selectedNode ? (
                 <div style={{ marginTop: "1rem" }}>
-                  <div style={{ marginBottom: "0.75rem" }}>
+                  <div style={{ marginBottom: "0.85rem" }}>
                     <span className="kpi-title">CANONICAL ENTITY TYPE</span>
-                    <div style={{ fontWeight: 600, color: "#38bdf8" }}>{selectedNode.type}</div>
+                    <div style={{ fontWeight: 700, color: "#1e3a8a", fontSize: "0.95rem" }}>{selectedNode.type}</div>
                   </div>
-                  <div style={{ marginBottom: "0.75rem" }}>
+                  <div style={{ marginBottom: "0.85rem" }}>
                     <span className="kpi-title">UNIQUE IDENTIFIER</span>
-                    <div style={{ wordBreak: "break-all" }}>{selectedNode.id}</div>
+                    <div style={{ wordBreak: "break-all", fontWeight: 600, fontSize: "0.9rem" }}>{selectedNode.id}</div>
                   </div>
                   {selectedNode.riskTier && (
-                    <div style={{ marginBottom: "0.75rem" }}>
+                    <div style={{ marginBottom: "0.85rem" }}>
                       <span className="kpi-title">ASSESSED RISK TIER</span>
                       <div>
                         <span className={`badge badge-${selectedNode.riskTier.toLowerCase()}`}>
-                          {selectedNode.riskTier}
+                          {selectedNode.riskTier} RISK
                         </span>
                       </div>
                     </div>
                   )}
                   <div style={{ marginTop: "1rem", borderTop: "1px solid var(--border-color)", paddingTop: "1rem" }}>
-                    <span className="kpi-title">METADATA PROPERTIES</span>
-                    <pre style={{ fontSize: "0.75rem", background: "var(--bg-primary)", padding: "0.5rem", borderRadius: "4px", overflowX: "auto" }}>
+                    <span className="kpi-title">ENTITY METADATA PROPERTIES</span>
+                    <pre style={{ fontSize: "0.75rem", background: "#f8fafc", padding: "0.75rem", borderRadius: "6px", border: "1px solid var(--border-color)", overflowX: "auto", marginTop: "0.35rem" }}>
                       {JSON.stringify(selectedNode.properties || {}, null, 2)}
                     </pre>
                   </div>
                 </div>
               ) : (
-                <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginTop: "1rem" }}>
+                <p style={{ color: "var(--text-muted)", fontSize: "0.875rem", marginTop: "1rem" }}>
                   Select an entity node in the canvas to inspect its multi-hop relationship metadata.
                 </p>
               )}
@@ -697,7 +838,7 @@ export default function App() {
       {tab === "alerts" && (
         <div className="table-card">
           <div className="table-header">
-            <h3>Fraud Risk Triage & Review Queue</h3>
+            <h3>Credit Risk Triage & Review Queue</h3>
             <span className="badge badge-high">{alerts.length} Pending Actions</span>
           </div>
           <table>
@@ -735,11 +876,11 @@ export default function App() {
                       {alert.status}
                     </span>
                   </td>
-                  <td style={{ maxWidth: "350px", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                  <td style={{ maxWidth: "360px", fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: "1.4" }}>
                     {alert.notes || "Coordinated multi-vector relationship collision detected"}
                   </td>
                   <td>
-                    <div style={{ display: "flex", gap: "0.25rem" }}>
+                    <div style={{ display: "flex", gap: "0.35rem" }}>
                       <button
                         className="btn btn-outline btn-sm"
                         onClick={() => updateAlertStatus(alert.alertId, "CONFIRMED_FRAUD")}

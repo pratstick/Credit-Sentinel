@@ -13,6 +13,7 @@ import csv
 from decimal import Decimal
 from adapters.ieee_cis_adapter import IeeeCisAdapter
 from adapters.lending_club_adapter import LendingClubAdapter
+from adapters.huggingface_fraud_adapter import HuggingFaceFraudAdapter
 
 def generate_ieee_sample(count: int):
     """Generates standard IEEE-CIS benchmark records with realistic card/device collisions."""
@@ -73,7 +74,7 @@ def generate_lc_sample(count: int):
 
 def main():
     parser = argparse.ArgumentParser(description="Ingest and project public datasets for TVS Credit Sentinel.")
-    parser.add_argument("--dataset", choices=["ieee-cis", "lending-club"], default="ieee-cis", help="Dataset type")
+    parser.add_argument("--dataset", choices=["ieee-cis", "lending-club", "huggingface"], default="huggingface", help="Dataset type")
     parser.add_argument("--samples", type=int, default=200, help="Number of records to transform")
     parser.add_argument("--source-file", type=str, default=None, help="Path to raw CSV file (optional)")
     parser.add_argument("--output-dir", type=str, default="data-generator/exports/public", help="Output export directory")
@@ -84,6 +85,8 @@ def main():
     print(f"[*] Processing public dataset: {args.dataset} (Target samples: {args.samples})")
 
     records = []
+    hf_default_file = os.path.join(args.output_dir, "real_huggingface_fraud_transactions.csv")
+    
     if args.source_file and os.path.exists(args.source_file):
         print(f"[*] Loading records from file: {args.source_file}")
         with open(args.source_file, "r", encoding="utf-8", errors="ignore") as f:
@@ -91,6 +94,16 @@ def main():
             for idx, row in enumerate(reader):
                 if idx >= args.samples: break
                 records.append(row)
+    elif args.dataset == "huggingface" and os.path.exists(hf_default_file):
+        print(f"[*] Loading real transactions from Hugging Face dataset: {hf_default_file}")
+        with open(hf_default_file, "r", encoding="utf-8", errors="ignore") as f:
+            all_rows = list(csv.DictReader(f))
+            fraud_rows = [r for r in all_rows if r.get('isFraud') == '1' or r.get('isFlaggedFraud') == '1']
+            clean_rows = [r for r in all_rows if r.get('isFraud') != '1' and r.get('isFlaggedFraud') != '1']
+            
+            # Combine all real fraud cases with clean records up to requested sample size
+            clean_needed = max(0, args.samples - len(fraud_rows))
+            records = fraud_rows + clean_rows[:clean_needed]
     else:
         print(f"[*] Generating calibrated {args.dataset.upper()} benchmark sample ({args.samples} records)...")
         if args.dataset == "ieee-cis":
@@ -98,7 +111,12 @@ def main():
         else:
             records = generate_lc_sample(args.samples)
 
-    adapter = IeeeCisAdapter() if args.dataset == "ieee-cis" else LendingClubAdapter()
+    if args.dataset == "huggingface":
+        adapter = HuggingFaceFraudAdapter()
+    elif args.dataset == "ieee-cis":
+        adapter = IeeeCisAdapter()
+    else:
+        adapter = LendingClubAdapter()
     bundle = adapter.transform(records)
 
     sql_path = os.path.join(args.output_dir, f"{args.dataset}_seed.sql")

@@ -77,10 +77,13 @@ class BasePublicDatasetAdapter(ABC):
                 vals = [sql_val(row[c]) for c in cols]
                 col_str = ", ".join([f'"{c}"' for c in cols])
                 val_str = ", ".join(vals)
-                conflict_col = cols[0]
+                if table == "fraud_ring_members":
+                    conflict_spec = '("ring_id", "entity_type", "entity_id")'
+                else:
+                    conflict_spec = f'("{cols[0]}")'
                 statements.append(
                     f'INSERT INTO public."{table}" ({col_str}) VALUES ({val_str}) '
-                    f'ON CONFLICT ("{conflict_col}") DO NOTHING;'
+                    f'ON CONFLICT {conflict_spec} DO NOTHING;'
                 )
 
         statements.append("\nCOMMIT;\n")

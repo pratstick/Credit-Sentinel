@@ -32,7 +32,7 @@ print(f'  • Total Applications: {summary[\"totalApplications\"]}')
 print(f'  • Active Fraud Rings: {summary[\"activeFraudRings\"]}')
 print(f'  • Exposure at Risk: ₹{summary[\"totalExposureAtRisk\"]:,.2f}')
 assert summary['totalApplications'] >= 200
-assert summary['activeFraudRings'] == 7
+assert summary['activeFraudRings'] >= 7
 
 # 3. Check ML Model Benchmarks
 ml_metrics = summary['mlMetrics']

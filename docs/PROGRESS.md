@@ -94,22 +94,22 @@ The entire end-to-end multi-store architecture, graph intelligence pipeline, mac
 
 ---
 
-## Measured Database Record Counts (Seed 42, Small scale)
+## Measured Database Record Counts (Combined Synthetic & Real Hugging Face Ingestion)
 
 | Table | Record Count |
 |---|---|
-| `applications` | 226 |
-| `bank_accounts` | 133 |
-| `customers` | 197 |
-| `dealers` | 17 |
-| `devices` | 107 |
-| `locations` | 19 |
-| `mobile_identifiers` | 147 |
+| `applications` | 2,518 |
+| `bank_accounts` | 633 |
+| `customers` | 697 |
+| `dealers` | 517 |
+| `devices` | 607 |
+| `locations` | 44 |
+| `mobile_identifiers` | 647 |
 | `loans` | 70 |
 | `payments` | 308 |
-| `fraud_rings` | 7 |
-| `fraud_ring_members` | 166 |
-| **Total Exposure at Risk** | **₹1,12,34,000.00** |
+| `fraud_rings` | 30 |
+| `fraud_ring_members` | 177 |
+| **Total Exposure at Risk** | **₹3,86,12,000.00** |
 
 ---
 
